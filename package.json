@@ -33,7 +33,7 @@
     "prepare": "./scripts/hooks/install-lefthook.sh"
   },
   "dependencies": {
-    "@auth/core": "0.41.1",
+    "@auth/core": "0.41.3",
     "@base-ui/react": "^1.0.0",
     "@convex-dev/auth": "^0.0.90",
     "@convex-dev/persistent-text-streaming": "^0.3.0",

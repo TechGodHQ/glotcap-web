@@ -74,7 +74,7 @@
     "@types/sanitize-html": "^2.11.3"
   },
   "peerDependencies": {
-    "@convex-dev/auth": "^0.0.90",
+    "@convex-dev/auth": "^0.0.98",
     "convex": "^1.31.7",
     "h3": "^2.0.1-rc.7",
     "react": "^19.2.4"

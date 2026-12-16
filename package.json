@@ -9,7 +9,8 @@
   "overrides": {
     "solid-js": "1.9.21",
     "seroval": "1.6.12",
-    "seroval-plugins": "1.6.12"
+    "seroval-plugins": "1.6.12",
+    "ws": "8.23.0"
   },
   "scripts": {
     "dev": "bunx convex dev --once && concurrently -r npm:dev:web npm:dev:convex",

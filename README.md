@@ -33,7 +33,9 @@ bun run dev
 
 - Client-side values live in `.env`.
 - Convex server secrets should be set with `bunx convex env set`.
-- Check `.env.example` for the main public/runtime variables.
+- `.env.example` lists every environment variable the code reads, grouped by
+  feature, with required/optional markers and the defaults the code applies.
+  Placeholder values only: never commit real credentials.
 
 ## Repo Layout
 
@@ -41,6 +43,11 @@ bun run dev
 - `convex/`: backend queries, mutations, actions, HTTP actions, and schema
 - `shared/`: app-specific domain contracts shared across frontend/backend
 - `packages/ts-common/`: vendored subset of shared utilities required to open-source this app cleanly
+- `cli/`: Go CLI (Go 1.23) that calls the Convex HTTP API for auth, speaking
+  sessions, coach streams, corrections, vocabulary, translations, TTS and media
+  tools; see `cli/` for the Cobra command tree
+- `server/`: server-side utilities used by the app (currently shared error helpers)
+- `Dockerfile`: multi-stage Bun build / Node 22 runtime image used for container deploys
 
 ## Scripts
 
@@ -57,6 +64,17 @@ bun run dev
 GitHub Actions runs `bun run quality:ci`, the production web build, and a Docker build/health smoke test on pull requests and pushes to `main`. CI uses Bun 1.2.7, Node 22, the committed lockfile, and the bundled workspaces. Dependency installation skips lifecycle scripts so CI does not install developer Git hooks.
 
 Only the public `VITE_CONVEX_URL` is supplied. CI does not deploy the web app or Convex backend, and does not need provider credentials or deployment secrets. The smoke test checks the web container's HTTP health, not authenticated backend/provider integration.
+
+## Deploying (Docker / Coolify)
+
+The `Dockerfile` builds the web app with Bun in the builder stage and serves the Nitro `node-server` output from a Node 22 runtime on port 3000, with an HTTP health check on `/`. The only build-time value is the public Convex URL:
+
+```bash
+docker build --build-arg VITE_CONVEX_URL=https://your-deployment.convex.cloud -t glotcap-web .
+docker run --rm -p 3000:3000 glotcap-web
+```
+
+Coolify deploys that same image. Configure `VITE_CONVEX_URL` as the application's build argument, and keep Convex server secrets on the Convex deployment with `bunx convex env set`. The image carries no backend provider credentials, and deploying it does not deploy Convex functions.
 
 ## Git Hooks
 

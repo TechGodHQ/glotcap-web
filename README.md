@@ -65,6 +65,8 @@ GitHub Actions runs `bun run quality:ci`, the production web build, and a Docker
 
 Only the public `VITE_CONVEX_URL` is supplied. CI does not deploy the web app or Convex backend, and does not need provider credentials or deployment secrets. The smoke test checks the web container's HTTP health, not authenticated backend/provider integration.
 
+The separate `go-cli` job runs `go vet`, `go build`, and `go test` for `cli/` using the Go version pinned in `cli/go.mod`.
+
 ## Deploying (Docker / Coolify)
 
 The `Dockerfile` builds the web app with Bun in the builder stage and serves the Nitro `node-server` output from a Node 22 runtime on port 3000, with an HTTP health check on `/`. The only build-time value is the public Convex URL:
@@ -75,6 +77,19 @@ docker run --rm -p 3000:3000 glotcap-web
 ```
 
 Coolify deploys that same image. Configure `VITE_CONVEX_URL` as the application's build argument, and keep Convex server secrets on the Convex deployment with `bunx convex env set`. The image carries no backend provider credentials, and deploying it does not deploy Convex functions.
+
+## CLI
+
+`cli/` is a Go command-line client for the Convex backend. Build it with Go 1.23 or newer from the `cli/` directory:
+
+```bash
+cd cli
+go build -o glotcap .
+./glotcap auth login --convex-url https://proficient-kudu-295.convex.cloud
+./glotcap speaking list
+```
+
+`CONVEX_URL` and `CONVEX_TOKEN` environment variables override the configuration saved by `glotcap auth login`. The root `--json` flag switches commands to machine-readable output. `go test ./...` also checks that every Convex `module:function` path and HTTP stream route the CLI references still exists in `convex/`.
 
 ## Git Hooks
 

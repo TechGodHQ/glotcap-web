@@ -41,6 +41,7 @@ bun run dev
 - `convex/`: backend queries, mutations, actions, HTTP actions, and schema
 - `shared/`: app-specific domain contracts shared across frontend/backend
 - `packages/ts-common/`: vendored subset of shared utilities required to open-source this app cleanly
+- `cli/`: Go command-line client for the Convex backend
 
 ## Scripts
 
@@ -57,6 +58,21 @@ bun run dev
 GitHub Actions runs `bun run quality:ci`, the production web build, and a Docker build/health smoke test on pull requests and pushes to `main`. CI uses Bun 1.2.7, Node 22, the committed lockfile, and the bundled workspaces. Dependency installation skips lifecycle scripts so CI does not install developer Git hooks.
 
 Only the public `VITE_CONVEX_URL` is supplied. CI does not deploy the web app or Convex backend, and does not need provider credentials or deployment secrets. The smoke test checks the web container's HTTP health, not authenticated backend/provider integration.
+
+The separate `go-cli` job runs `go vet`, `go build`, and `go test` for `cli/` using the Go version pinned in `cli/go.mod`.
+
+## CLI
+
+`cli/` is a Go command-line client for the Convex backend. Build it with Go 1.23 or newer from the `cli/` directory:
+
+```bash
+cd cli
+go build -o glotcap .
+./glotcap auth login --convex-url https://proficient-kudu-295.convex.cloud
+./glotcap speaking list
+```
+
+`CONVEX_URL` and `CONVEX_TOKEN` environment variables override the configuration saved by `glotcap auth login`. The root `--json` flag switches commands to machine-readable output. `go test ./...` also checks that every Convex `module:function` path and HTTP stream route the CLI references still exists in `convex/`.
 
 ## Git Hooks
 

@@ -9,7 +9,7 @@ const getMediaDevices = (): MediaDevicesWithDisplay | null => {
   if (typeof navigator === 'undefined') {
     return null
   }
-  return navigator.mediaDevices as MediaDevicesWithDisplay
+  return navigator.mediaDevices
 }
 
 const assertHasAudioTrack = (stream: MediaStream) => {

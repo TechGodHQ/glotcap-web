@@ -89,7 +89,7 @@ describe('glotcap emailChange handlers', () => {
             }),
           }),
         },
-      } as never,
+      },
       {},
     )
 
@@ -104,7 +104,7 @@ describe('glotcap emailChange handlers', () => {
     const result = await module.cancelEmailChange.handler(
       {
         db: {},
-      } as never,
+      },
       {},
     )
 
@@ -122,7 +122,7 @@ describe('glotcap emailChange handlers', () => {
     const result = await module.requestEmailChange.handler(
       {
         runMutation: (...args: Array<unknown>) => runMutationMock(...args),
-      } as never,
+      },
       { newEmail: 'new@example.com' },
     )
 
@@ -160,7 +160,7 @@ describe('glotcap emailChange handlers', () => {
     const result = await module.resendEmailChangeVerification.handler(
       {
         runMutation: (...args: Array<unknown>) => runMutationMock(...args),
-      } as never,
+      },
       {},
     )
 
@@ -180,7 +180,7 @@ describe('glotcap emailChange handlers', () => {
       module.requestEmailChange.handler(
         {
           runMutation: (...args: Array<unknown>) => runMutationMock(...args),
-        } as never,
+        },
         { newEmail: 'new@example.com' },
       ),
     ).rejects.toThrow()
@@ -198,7 +198,7 @@ describe('glotcap emailChange handlers', () => {
       module.requestEmailChange.handler(
         {
           runMutation: (...args: Array<unknown>) => runMutationMock(...args),
-        } as never,
+        },
         { newEmail: 'new@example.com' },
       ),
     ).rejects.toThrow('Email provider down')
@@ -209,7 +209,7 @@ describe('glotcap emailChange handlers', () => {
     const result = await module.verifyEmailChange.handler(
       {
         runMutation: (...args: Array<unknown>) => runMutationMock(...args),
-      } as never,
+      },
       { token: '   ' },
     )
 
@@ -227,7 +227,7 @@ describe('glotcap emailChange handlers', () => {
     const result = await module.verifyEmailChange.handler(
       {
         runMutation: (...args: Array<unknown>) => runMutationMock(...args),
-      } as never,
+      },
       { token: 'token123' },
     )
 
@@ -249,7 +249,7 @@ describe('glotcap emailChange handlers', () => {
       const result = await module.verifyEmailChange.handler(
         {
           runMutation: (...args: Array<unknown>) => runMutationMock(...args),
-        } as never,
+        },
         { token: 'token123' },
       )
       expect(result).toEqual(payload)

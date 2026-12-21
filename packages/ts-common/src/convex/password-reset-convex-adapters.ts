@@ -55,14 +55,11 @@ export function createConvexPasswordResetStore<TRequestId, TUserId = unknown>(
     },
 
     insertRequest: async (request) => {
-      await db.insert(
-        'passwordResetRequests',
-        request as Record<string, unknown>,
-      )
+      await db.insert('passwordResetRequests', request)
     },
 
     patchRequest: async (requestId, patch) => {
-      await db.patch(requestId, patch as Record<string, unknown>)
+      await db.patch(requestId, patch)
     },
   }
 }

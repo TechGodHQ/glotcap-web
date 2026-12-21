@@ -156,13 +156,7 @@ export const useSpeakingCoachPreferences = ({
     (value: TeacherInputSourceMethodUpdate) => {
       setHasExplicitTeacherInputSourceMethod(true)
       setTeacherInputSourceMethodState((current) =>
-        typeof value === 'function'
-          ? (
-              value as (
-                prev: TeacherInputSourceMethod,
-              ) => TeacherInputSourceMethod
-            )(current)
-          : value,
+        typeof value === 'function' ? value(current) : value,
       )
     },
     [],

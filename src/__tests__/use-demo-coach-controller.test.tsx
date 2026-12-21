@@ -2,54 +2,63 @@ import { renderHook } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { useDemoCoachController } from '@/lib/use-demo-coach-controller'
 
-const controllerState = vi.hoisted(() => ({
-  preferences: {
-    conversationMode: 'coach',
-    languageId: 'fr',
-    learnerDeviceId: 'mic-1' as string | null,
-    teacherDeviceId: null as string | null,
-    initialTranslationPreferences: {
-      self: 'off',
-      counterpart: 'off',
-    },
-    saveTranslationPreferences: vi.fn(),
-    setLanguageId: vi.fn(),
-    setLearnerDeviceId: vi.fn(),
-    setTeacherDeviceId: vi.fn(),
-    handleConversationModeChange: vi.fn(),
-    setConversationMode: vi.fn(),
-    isHydratingLanguagePreference: false,
-  },
-  coachSession: {
-    isStartDisabled: false,
-    session: {
-      micPermission: 'granted',
-    },
-    translationPreferences: {
-      self: 'off',
-      counterpart: 'off',
-    },
-    setTranslationPreferences: vi.fn(),
-    transcriptEvents: [],
-    correctionsList: [],
-    vocabularyList: [],
-    translations: [],
-  },
-  audioCatalog: {
-    inputs: [
-      {
-        id: 'mic-1',
-        label: 'Mic 1',
-        isMonitor: false,
+const controllerState = vi.hoisted(() => {
+  const deviceIds: {
+    learnerDeviceId: string | null
+    teacherDeviceId: string | null
+  } = {
+    learnerDeviceId: 'mic-1',
+    teacherDeviceId: null,
+  }
+
+  return {
+    preferences: {
+      conversationMode: 'coach',
+      languageId: 'fr',
+      ...deviceIds,
+      initialTranslationPreferences: {
+        self: 'off',
+        counterpart: 'off',
       },
-    ],
-    isSupported: true,
-    permissionState: 'granted',
-    errorMessage: null,
-    requestPermission: vi.fn(async () => {}),
-  },
-  capturedSessionOptions: null as Record<string, unknown> | null,
-}))
+      saveTranslationPreferences: vi.fn(),
+      setLanguageId: vi.fn(),
+      setLearnerDeviceId: vi.fn(),
+      setTeacherDeviceId: vi.fn(),
+      handleConversationModeChange: vi.fn(),
+      setConversationMode: vi.fn(),
+      isHydratingLanguagePreference: false,
+    },
+    coachSession: {
+      isStartDisabled: false,
+      session: {
+        micPermission: 'granted',
+      },
+      translationPreferences: {
+        self: 'off',
+        counterpart: 'off',
+      },
+      setTranslationPreferences: vi.fn(),
+      transcriptEvents: [],
+      correctionsList: [],
+      vocabularyList: [],
+      translations: [],
+    },
+    audioCatalog: {
+      inputs: [
+        {
+          id: 'mic-1',
+          label: 'Mic 1',
+          isMonitor: false,
+        },
+      ],
+      isSupported: true,
+      permissionState: 'granted',
+      errorMessage: null,
+      requestPermission: vi.fn(async () => {}),
+    },
+    capturedSessionOptions: null as Record<string, unknown> | null,
+  }
+})
 
 vi.mock('@/lib/use-speaking-coach-preferences', () => ({
   useSpeakingCoachPreferences: () => controllerState.preferences,

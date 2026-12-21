@@ -19,7 +19,7 @@ const controllerState = vi.hoisted(() => ({
     setTargetLanguage: vi.fn(),
     delimiter: '---',
     setDelimiter: vi.fn(),
-    bilingualOutput: 'both' as 'transcript' | 'srt' | 'both',
+    bilingualOutput: 'both',
     setBilingualOutput: vi.fn(),
     localError: null as string | null,
     isSubmitting: false,

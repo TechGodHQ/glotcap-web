@@ -4,17 +4,24 @@ import type { ButtonHTMLAttributes, ReactNode } from 'react'
 
 import { AuthDialog } from '@/components/auth/auth-dialog'
 
-const mockState = vi.hoisted(() => ({
-  signIn: vi.fn(),
-  mutation: vi.fn(),
-  convexAuth: {
-    isAuthenticated: false,
-    isLoading: false,
-  },
-  inviteStatusByCode: {
-    ABCDEFGH: { valid: true as const },
-  } as Record<string, { valid: boolean; message?: string }>,
-}))
+const mockState = vi.hoisted(() => {
+  const inviteStatusByCode: Record<
+    string,
+    { valid: boolean; message?: string }
+  > = {
+    ABCDEFGH: { valid: true },
+  }
+
+  return {
+    signIn: vi.fn(),
+    mutation: vi.fn(),
+    convexAuth: {
+      isAuthenticated: false,
+      isLoading: false,
+    },
+    inviteStatusByCode,
+  }
+})
 
 vi.mock('@convex-dev/auth/react', () => ({
   useAuthActions: () => ({

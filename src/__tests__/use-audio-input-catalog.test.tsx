@@ -8,14 +8,13 @@ const createDevice = (args: {
   deviceId: string
   label: string
   kind?: MediaDeviceKind
-}): MediaDeviceInfo =>
-  ({
-    kind: args.kind ?? 'audioinput',
-    deviceId: args.deviceId,
-    label: args.label,
-    groupId: 'group',
-    toJSON: () => ({}),
-  }) as MediaDeviceInfo
+}): MediaDeviceInfo => ({
+  kind: args.kind ?? 'audioinput',
+  deviceId: args.deviceId,
+  label: args.label,
+  groupId: 'group',
+  toJSON: () => ({}),
+})
 
 const createAudioStream = (stopTrack: () => void): MediaStream =>
   ({

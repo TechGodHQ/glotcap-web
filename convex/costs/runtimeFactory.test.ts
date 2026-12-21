@@ -54,7 +54,7 @@ describe('createCostRuntime', () => {
 
     const module = await import('./runtimeFactory')
     const runtime = module.createCostRuntime({
-      recorder: recorder as any,
+      recorder: recorder,
       structuredOutputCostService: structured as any,
       toolUsageCostService: tool as any,
     })

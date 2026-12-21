@@ -10,7 +10,6 @@ import { useAction, useConvexAuth, useMutation, useQuery } from 'convex/react'
 import { usePasswordChange } from 'ts-common/convex/password-change-hooks'
 import { api } from '../../convex/_generated/api'
 import type { EmailChangeStatusView } from 'ts-common/convex/email-change'
-import type { SecurityCapabilities } from 'ts-common/convex/security-capabilities'
 
 import { toGlotcapConvexErrorMessage } from '@/lib/convex-errors'
 import { Button } from '@/components/ui/button'
@@ -84,7 +83,7 @@ function AccountPage({
   const securityCapabilities = useQuery(
     api.accountSecurity.getSecurityCapabilities,
     {},
-  ) as SecurityCapabilities | undefined
+  )
 
   return (
     <div className="mx-auto max-w-2xl px-4 py-8">

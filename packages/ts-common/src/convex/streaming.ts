@@ -10,7 +10,7 @@ export const createPersistentTextStreaming = <TStreaming>(
     options?: Record<string, unknown>,
   ) => TStreaming,
   componentRef: unknown,
-) => new StreamingCtor(componentRef as never)
+) => new StreamingCtor(componentRef)
 
 export const createGetStreamBodyQuery = <
   TDataModel extends GenericDataModel,
@@ -31,9 +31,6 @@ export const createGetStreamBodyQuery = <
     },
     handler: async (ctx, args) =>
       Promise.resolve(
-        streamingComponent.getStreamBody(
-          ctx as unknown as TCtx,
-          args.streamId as unknown as TStreamId,
-        ),
+        streamingComponent.getStreamBody(ctx as unknown as TCtx, args.streamId),
       ),
   })

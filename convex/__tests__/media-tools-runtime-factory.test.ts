@@ -119,8 +119,8 @@ describe('createMediaToolsProviders', () => {
       ctx: {} as any,
       threadId: 'media-tools:job_2',
       costRuntime: { toolUsageCostService } as any,
-      transcriptionProvider: baseTranscription as any,
-      translationProvider: baseTranslation as any,
+      transcriptionProvider: baseTranscription,
+      translationProvider: baseTranslation,
     })
 
     expect(createCostRuntimeMock).toHaveBeenCalledWith(

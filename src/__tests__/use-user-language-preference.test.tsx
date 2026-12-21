@@ -46,7 +46,7 @@ describe('useUserLanguagePreference', () => {
   beforeEach(() => {
     persistLanguagePreference.mockReset()
     persistLanguagePreference.mockResolvedValue({
-      languageId: 'fr' as LanguageId,
+      languageId: 'fr',
       updatedAt: 1,
     })
   })

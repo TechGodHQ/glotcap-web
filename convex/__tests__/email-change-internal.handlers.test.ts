@@ -54,7 +54,7 @@ describe('glotcap emailChangeInternal handlers', () => {
   it('routes begin request to service', async () => {
     const module = (await import('../emailChangeInternal')) as any
     const result = await module.beginEmailChangeRequest.handler(
-      { db: {} } as never,
+      { db: {} },
       {
         newEmail: 'n@example.com',
         tokenHash: 'h',
@@ -75,7 +75,7 @@ describe('glotcap emailChangeInternal handlers', () => {
   it('routes resend to service', async () => {
     const module = (await import('../emailChangeInternal')) as any
     const result = await module.resendEmailChangeRequest.handler(
-      { db: {} } as never,
+      { db: {} },
       {
         tokenHash: 'h2',
         now: 3,
@@ -98,7 +98,7 @@ describe('glotcap emailChangeInternal handlers', () => {
   it('routes verify to service', async () => {
     const module = (await import('../emailChangeInternal')) as any
     const result = await module.verifyEmailChangeToken.handler(
-      { db: {} } as never,
+      { db: {} },
       {
         tokenHash: 'hv',
         now: 5,
@@ -119,12 +119,15 @@ describe('glotcap emailChangeInternal handlers', () => {
     )
 
     await expect(
-      module.beginEmailChangeRequest.handler({ db: {} } as never, {
-        newEmail: 'x@example.com',
-        tokenHash: 'h',
-        now: 1,
-        expiresAt: 2,
-      }),
+      module.beginEmailChangeRequest.handler(
+        { db: {} },
+        {
+          newEmail: 'x@example.com',
+          tokenHash: 'h',
+          now: 1,
+          expiresAt: 2,
+        },
+      ),
     ).rejects.toThrow()
   })
 
@@ -135,11 +138,14 @@ describe('glotcap emailChangeInternal handlers', () => {
     )
 
     await expect(
-      module.resendEmailChangeRequest.handler({ db: {} } as never, {
-        tokenHash: 'h',
-        now: 3,
-        expiresAt: 4,
-      }),
+      module.resendEmailChangeRequest.handler(
+        { db: {} },
+        {
+          tokenHash: 'h',
+          now: 3,
+          expiresAt: 4,
+        },
+      ),
     ).rejects.toThrow()
   })
 })

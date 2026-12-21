@@ -2,54 +2,62 @@ import { renderHook } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { useSpeakingCoachController } from '@/lib/use-speaking-coach-controller'
 
-const controllerState = vi.hoisted(() => ({
-  preferences: {
-    conversationMode: 'coach',
-    languageId: 'ru',
-    learnerDeviceId: 'mic-1',
-    teacherDeviceId: 'mic-2' as string | null,
-    teacherInputSourceMethod: 'device',
-    hasExplicitTeacherInputSourceMethod: true,
-    initialTranslationPreferences: {
-      self: 'off',
-      counterpart: 'off',
-    },
-    saveTranslationPreferences: vi.fn(),
-    setLanguageId: vi.fn(),
-    setLearnerDeviceId: vi.fn(),
-    setTeacherDeviceId: vi.fn(),
-    setTeacherInputSourceMethod: vi.fn(),
-    isHydratingLanguagePreference: false,
-  },
-  coachSession: {
-    isStartDisabled: false,
-    session: {
-      micPermission: 'granted',
-    },
-    translationPreferences: {
-      self: 'off',
-      counterpart: 'off',
-    },
-    setTranslationPreferences: vi.fn(),
-    transcriptEvents: [],
-    correctionsList: [],
-    vocabularyList: [],
-    translations: [],
-  },
-  audioCatalog: {
-    inputs: [
-      {
-        id: 'mic-1',
-        label: 'Mic 1',
-        isMonitor: false,
+const controllerState = vi.hoisted(() => {
+  const deviceIds: {
+    teacherDeviceId: string | null
+  } = {
+    teacherDeviceId: 'mic-2',
+  }
+
+  return {
+    preferences: {
+      conversationMode: 'coach',
+      languageId: 'ru',
+      learnerDeviceId: 'mic-1',
+      ...deviceIds,
+      teacherInputSourceMethod: 'device',
+      hasExplicitTeacherInputSourceMethod: true,
+      initialTranslationPreferences: {
+        self: 'off',
+        counterpart: 'off',
       },
-    ],
-    isSupported: true,
-    permissionState: 'granted',
-    errorMessage: null,
-    requestPermission: vi.fn(async () => {}),
-  },
-}))
+      saveTranslationPreferences: vi.fn(),
+      setLanguageId: vi.fn(),
+      setLearnerDeviceId: vi.fn(),
+      setTeacherDeviceId: vi.fn(),
+      setTeacherInputSourceMethod: vi.fn(),
+      isHydratingLanguagePreference: false,
+    },
+    coachSession: {
+      isStartDisabled: false,
+      session: {
+        micPermission: 'granted',
+      },
+      translationPreferences: {
+        self: 'off',
+        counterpart: 'off',
+      },
+      setTranslationPreferences: vi.fn(),
+      transcriptEvents: [],
+      correctionsList: [],
+      vocabularyList: [],
+      translations: [],
+    },
+    audioCatalog: {
+      inputs: [
+        {
+          id: 'mic-1',
+          label: 'Mic 1',
+          isMonitor: false,
+        },
+      ],
+      isSupported: true,
+      permissionState: 'granted',
+      errorMessage: null,
+      requestPermission: vi.fn(async () => {}),
+    },
+  }
+})
 
 vi.mock('@/lib/use-speaking-coach-preferences', () => ({
   useSpeakingCoachPreferences: () => controllerState.preferences,

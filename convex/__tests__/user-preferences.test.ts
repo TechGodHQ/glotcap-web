@@ -83,7 +83,7 @@ const createMockDb = ({
         preferenceRows[index] = {
           ...preferenceRows[index],
           ...patch,
-        } as PreferenceDoc
+        }
       }
       return Promise.resolve()
     },

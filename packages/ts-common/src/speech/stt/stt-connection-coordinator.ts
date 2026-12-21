@@ -299,8 +299,14 @@ export const createSttConnectionCoordinator = <
         void connect(args, token)
       }, recycleSchedule.delayMs)
 
+      const isActiveConnection = () =>
+        state.activeConnectionSerial === nextConnectionSerial
+
       state.sttClient = deps.runtime.createSttClient(config, {
         onTranscript: (event) => {
+          if (!isActiveConnection()) {
+            return
+          }
           const nextDeps = getDeps()
           ;(nextDeps.transcriptHandler ?? defaultTranscriptHandler).handle({
             sessionId: args.sessionId,
@@ -314,6 +320,9 @@ export const createSttConnectionCoordinator = <
           handleDisconnectOnce('error', err, deps.contextStore.get().close)
         },
         onClose: (info) => {
+          if (!isActiveConnection()) {
+            return
+          }
           const nextDeps = getDeps()
           const currentContext = nextDeps.contextStore.get()
           nextDeps.contextStore.set({
@@ -327,6 +336,9 @@ export const createSttConnectionCoordinator = <
         },
         onStatus: (status) => {
           if (status === 'ready') {
+            if (!isActiveConnection()) {
+              return
+            }
             state.reconnectAttempt = 0
             const nextDeps = getDeps()
             nextDeps.lifecycle.onConnectionLifecycleEvent?.({

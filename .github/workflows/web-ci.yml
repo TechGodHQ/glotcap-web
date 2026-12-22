@@ -60,3 +60,28 @@ jobs:
           done
           echo 'Container did not become healthy within 60 seconds.' >&2
           exit 1
+
+  go-cli:
+    name: Go CLI quality and drift
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: cli
+    steps:
+      - name: Check out source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Set up Go
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: cli/go.mod
+          cache-dependency-path: cli/go.sum
+      - name: Vet CLI
+        run: go vet ./...
+      - name: Build CLI
+        run: go build ./...
+      - name: Test CLI
+        # -count=1: the drift test reads convex/ outside this Go module, which Go's test cache does not track.
+        run: go test -count=1 ./...

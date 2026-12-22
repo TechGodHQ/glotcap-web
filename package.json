@@ -7,6 +7,7 @@
     "packages/*"
   ],
   "overrides": {
+    "@hono/node-server": "2.1.13",
     "hono": "4.13.27",
     "ip-address": "10.7.7",
     "js-yaml": "4.3.3",

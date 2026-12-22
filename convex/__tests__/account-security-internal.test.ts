@@ -12,7 +12,11 @@ describe('accountSecurityInternal', () => {
 
   it('returns providerAccountId when password account exists', async () => {
     const { getPasswordAccountByUser } =
-      (await import('../accountSecurityInternal')) as any
+      (await import('../accountSecurityInternal')) as unknown as {
+        getPasswordAccountByUser: {
+          handler: (ctx: unknown, args: unknown) => Promise<unknown>
+        }
+      }
 
     const mockDb = {
       query: () => ({
@@ -25,7 +29,7 @@ describe('accountSecurityInternal', () => {
     }
 
     const result = await getPasswordAccountByUser.handler(
-      { db: mockDb } as never,
+      { db: mockDb },
       { userId: 'user_1' as never },
     )
 
@@ -34,7 +38,11 @@ describe('accountSecurityInternal', () => {
 
   it('returns null when no password account exists', async () => {
     const { getPasswordAccountByUser } =
-      (await import('../accountSecurityInternal')) as any
+      (await import('../accountSecurityInternal')) as unknown as {
+        getPasswordAccountByUser: {
+          handler: (ctx: unknown, args: unknown) => Promise<unknown>
+        }
+      }
 
     const mockDb = {
       query: () => ({
@@ -45,7 +53,7 @@ describe('accountSecurityInternal', () => {
     }
 
     const result = await getPasswordAccountByUser.handler(
-      { db: mockDb } as never,
+      { db: mockDb },
       { userId: 'user_1' as never },
     )
 

@@ -35,7 +35,7 @@ describe('passwordResetInternal handlers', () => {
   it('routes beginPasswordResetRequest to the service', async () => {
     const module = (await import('../passwordResetInternal')) as any
     const result = await module.beginPasswordResetRequest.handler(
-      { db: {} } as never,
+      { db: {} },
       {
         email: 'user@example.com',
         tokenHash: 'hash-token',
@@ -56,7 +56,7 @@ describe('passwordResetInternal handlers', () => {
   it('routes verifyAndPrepareReset to the service', async () => {
     const module = (await import('../passwordResetInternal')) as any
     const result = await module.verifyAndPrepareReset.handler(
-      { db: {} } as never,
+      { db: {} },
       {
         tokenHash: 'hash-token',
         newPassword: 'new-password-123',
@@ -84,7 +84,7 @@ describe('passwordResetInternal handlers', () => {
     const patchMock = vi.fn().mockResolvedValue(undefined)
     const module = (await import('../passwordResetInternal')) as any
     await module.markResetConsumed.handler(
-      { db: { patch: patchMock } } as never,
+      { db: { patch: patchMock } },
       {
         requestId: 'request_1',
         now: 123,

@@ -15,14 +15,14 @@ const getNavigatorMediaDevices = (): NavigatorMediaDevices | null => {
   if (typeof navigator === 'undefined') {
     return null
   }
-  return navigator.mediaDevices as NavigatorMediaDevices
+  return navigator.mediaDevices
 }
 
 const getNavigatorPermissions = (): NavigatorPermissions | null => {
   if (typeof navigator === 'undefined') {
     return null
   }
-  return navigator.permissions as NavigatorPermissions
+  return navigator.permissions
 }
 
 export const navigatorAudioDevicePort: AudioDevicePort = {
@@ -55,7 +55,7 @@ export const navigatorAudioDevicePort: AudioDevicePort = {
     }
     try {
       const status = await permissions.query({
-        name: 'microphone' as PermissionName,
+        name: 'microphone',
       })
       return status.state
     } catch {
@@ -83,7 +83,7 @@ export const navigatorAudioDevicePort: AudioDevicePort = {
     }
     try {
       const status = await permissions.query({
-        name: 'microphone' as PermissionName,
+        name: 'microphone',
       })
       const handlePermissionChange = () => {
         onChange(status.state)

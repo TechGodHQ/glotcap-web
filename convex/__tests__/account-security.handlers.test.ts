@@ -66,10 +66,7 @@ describe('accountSecurity handlers', () => {
         }),
       }
 
-      const result = await getSecurityCapabilities.handler(
-        { db: mockDb } as never,
-        {},
-      )
+      const result = await getSecurityCapabilities.handler({ db: mockDb }, {})
       expect(result.canChangePassword).toBe(true)
       expect(result.authMethods).toContain('password')
     })
@@ -93,10 +90,7 @@ describe('accountSecurity handlers', () => {
         }),
       }
 
-      const result = await getSecurityCapabilities.handler(
-        { db: mockDb } as never,
-        {},
-      )
+      const result = await getSecurityCapabilities.handler({ db: mockDb }, {})
       expect(result.canChangePassword).toBe(false)
       expect(result.authMethods).not.toContain('password')
       expect(result.authMethods).toContain('github')
@@ -117,11 +111,14 @@ describe('accountSecurity handlers', () => {
       const { changePassword } = (await import('../accountSecurity')) as any
 
       await expect(
-        changePassword.handler({} as never, {
-          currentPassword: 'wrong',
-          newPassword: 'new-password-123',
-          confirmPassword: 'new-password-123',
-        }),
+        changePassword.handler(
+          {},
+          {
+            currentPassword: 'wrong',
+            newPassword: 'new-password-123',
+            confirmPassword: 'new-password-123',
+          },
+        ),
       ).rejects.toThrow(ConvexError)
     })
 
@@ -135,11 +132,14 @@ describe('accountSecurity handlers', () => {
       const { changePassword } = (await import('../accountSecurity')) as any
 
       await expect(
-        changePassword.handler({} as never, {
-          currentPassword: 'current',
-          newPassword: 'new-password-123',
-          confirmPassword: 'new-password-123',
-        }),
+        changePassword.handler(
+          {},
+          {
+            currentPassword: 'current',
+            newPassword: 'new-password-123',
+            confirmPassword: 'new-password-123',
+          },
+        ),
       ).rejects.toThrow('Unexpected failure')
     })
 
@@ -152,11 +152,14 @@ describe('accountSecurity handlers', () => {
 
       const { changePassword } = (await import('../accountSecurity')) as any
 
-      const result = await changePassword.handler({} as never, {
-        currentPassword: 'current',
-        newPassword: 'new-password-123',
-        confirmPassword: 'new-password-123',
-      })
+      const result = await changePassword.handler(
+        {},
+        {
+          currentPassword: 'current',
+          newPassword: 'new-password-123',
+          confirmPassword: 'new-password-123',
+        },
+      )
       expect(result).toEqual({ status: 'password_changed' })
     })
   })

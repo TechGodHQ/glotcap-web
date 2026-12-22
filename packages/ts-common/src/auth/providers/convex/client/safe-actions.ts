@@ -117,7 +117,7 @@ export function useSafeConvexAuthActions(): ConvexAuthActions {
 
   const rawSignIn = actions.signIn
 
-  const signIn = useCallback(
+  const signIn = useCallback<ConvexAuthActions['signIn']>(
     async (...args: Parameters<ConvexAuthActions['signIn']>) => {
       try {
         return await rawSignIn(...args)
@@ -129,7 +129,7 @@ export function useSafeConvexAuthActions(): ConvexAuthActions {
       }
     },
     [rawSignIn],
-  ) as ConvexAuthActions['signIn']
+  )
 
   if (typeof window === 'undefined' && typeof actions.signIn !== 'function') {
     return {

@@ -41,7 +41,7 @@ describe('useSessionLifecycle', () => {
     'maps stop(%s) to terminationReason %s',
     async (stopReason, terminationReason) => {
       const params = baseParams()
-      const { result } = renderHook(() => useSessionLifecycle(params as any))
+      const { result } = renderHook(() => useSessionLifecycle(params))
 
       await act(async () => {
         await result.current.stop(stopReason)
@@ -59,7 +59,7 @@ describe('useSessionLifecycle', () => {
     const params = baseParams()
     params.stopInProgressRef.current = true
 
-    const { result } = renderHook(() => useSessionLifecycle(params as any))
+    const { result } = renderHook(() => useSessionLifecycle(params))
 
     await act(async () => {
       await result.current.stop('manual')

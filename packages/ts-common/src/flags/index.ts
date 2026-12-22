@@ -27,7 +27,7 @@ export function createEdgeConfigGetter<T extends object>(configName: string) {
       const config = await get<T>(configName)
       const value = config?.[key]
       if (value !== undefined) {
-        return value as T[TKey]
+        return value
       }
     } catch (e) {
       if (

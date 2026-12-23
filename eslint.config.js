@@ -33,4 +33,23 @@ export default [
     },
   },
   ...tanstackConfig,
+  {
+    // ESLint 10 defaults `checkRelationalComparisons` to false. Keep the
+    // repository's prior effective behaviour at the same error severity.
+    rules: {
+      'no-constant-binary-expression': [
+        'error',
+        { checkRelationalComparisons: true },
+      ],
+    },
+  },
+  {
+    // @tanstack/eslint-config 0.5.0 classifies `@/` specifiers as internal via
+    // `import-x/internal-regex`, which changes import/order group assignment
+    // relative to the rule set this repository already satisfies. Restore the
+    // prior effective classification; rule severities and options are unchanged.
+    settings: {
+      'import-x/internal-regex': null,
+    },
+  },
 ]

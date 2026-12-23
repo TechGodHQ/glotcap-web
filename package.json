@@ -7,6 +7,7 @@
     "packages/*"
   ],
   "overrides": {
+    "@babel/core": "7.29.21",
     "@tinyhttp/send": "2.2.6",
     "glob": "14.0.9",
     "@hono/node-server": "2.1.13",

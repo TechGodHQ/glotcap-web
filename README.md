@@ -76,7 +76,15 @@ docker build --build-arg VITE_CONVEX_URL=https://your-deployment.convex.cloud -t
 docker run --rm -p 3000:3000 glotcap-web
 ```
 
-Coolify deploys that same image. Configure `VITE_CONVEX_URL` as the application's build argument, and keep Convex server secrets on the Convex deployment with `bunx convex env set`. The image carries no backend provider credentials, and deploying it does not deploy Convex functions.
+Coolify runs that same image for production. Configure `VITE_CONVEX_URL` as the application's build argument, and keep Convex server secrets on the Convex deployment with `bunx convex env set`. The image carries no backend provider credentials, and deploying it does not deploy Convex functions.
+
+### Production topology
+
+Production is one Coolify application. Its display name still reads "staging", but it is the production application and serves the public site.
+
+Merging to `main` deploys the web app automatically, but not through a push webhook: an external poller checks the `main` HEAD every few minutes and deploys a commit only after every check-run on that exact commit has completed successfully. A merge therefore goes live after roughly five minutes of polling plus build time, and a failed check holds the deploy instead of shipping that commit.
+
+Convex functions ship separately from the web image; deploying the image never deploys them. Today the functions are pushed manually with `bunx convex deploy`. PR #38 (still open at this commit) adds a `convex-deploy` job to `.github/workflows/web-ci.yml`: it runs only on a push to `main`, after the `quality-build` and `go-cli` jobs, inside the branch-restricted `production` GitHub Environment, and requires a `CONVEX_DEPLOY_KEY` environment secret that is not provisioned yet. Once merged and provisioned, that job becomes part of the deploy path: because the production web deploy requires every check-run on the `main` commit to succeed, a failed Convex deploy blocks the web deploy rather than letting the image and functions drift apart.
 
 ## CLI
 

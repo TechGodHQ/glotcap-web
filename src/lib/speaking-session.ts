@@ -632,7 +632,7 @@ export const useSpeakingSession = (
     ],
   )
 
-  const flushTeacherTranscriptNow = useCallback(async () => {
+  const flushTeacherTranscriptNow = useCallback(() => {
     const activeSessionId = sessionIdRef.current
     if (!activeSessionId || stopInProgressRef.current) {
       clearTeacherTranscriptState()
@@ -642,32 +642,26 @@ export const useSpeakingSession = (
     const combined = sanitizeSpeechText(teacherTranscriptRef.current.text)
     const transcriptEventId = teacherTranscriptRef.current.eventId
 
+    // Snapshot the open card and clear it synchronously before any async work.
+    // Every flush entry point is serialized through the queue, so a later final
+    // starts a fresh event and the same card can never be analyzed twice.
+    clearTeacherTranscriptState()
+
     if (!combined || !transcriptEventId) {
-      clearTeacherTranscriptState()
       return
     }
 
     const flushStartedAt = Date.now()
-    try {
-      emitLatencyTelemetry('transcript_flush_started', {
-        role: 'teacher',
-        textChars: combined.length,
-        transcriptEventId: String(transcriptEventId),
-      })
-      await analyzeVocabulary({
-        sessionId: activeSessionId,
-        text: combined,
-        transcriptEventId,
-        excludeText: '',
-      })
-      emitLatencyTelemetry('transcript_flush_done', {
-        role: 'teacher',
-        textChars: combined.length,
-        transcriptEventId: String(transcriptEventId),
-        analyzer: 'vocabulary',
-        analyzerMs: Date.now() - flushStartedAt,
-      })
-    } catch (err) {
+    emitLatencyTelemetry('transcript_flush_started', {
+      role: 'teacher',
+      textChars: combined.length,
+      transcriptEventId: String(transcriptEventId),
+    })
+
+    // Vocabulary analysis runs in the background bound to the snapshot. The
+    // transcript queue waits only for the card snapshot/clear, never for the
+    // LLM action, so a speaker change cannot delay the other speaker's card.
+    const failAnalysis = (err: unknown) => {
       console.error('Teacher vocabulary analysis failed', err)
       emitLatencyTelemetry('transcript_flush_failed', {
         role: 'teacher',
@@ -675,26 +669,49 @@ export const useSpeakingSession = (
         analyzerMs: Date.now() - flushStartedAt,
         error: serializeError(err),
       })
-    } finally {
-      clearTeacherTranscriptState()
+    }
+    try {
+      void analyzeVocabulary({
+        sessionId: activeSessionId,
+        text: combined,
+        transcriptEventId,
+        excludeText: '',
+      })
+        .then(() => {
+          emitLatencyTelemetry('transcript_flush_done', {
+            role: 'teacher',
+            textChars: combined.length,
+            transcriptEventId: String(transcriptEventId),
+            analyzer: 'vocabulary',
+            analyzerMs: Date.now() - flushStartedAt,
+          })
+        })
+        .catch(failAnalysis)
+    } catch (err) {
+      failAnalysis(err)
     }
   }, [
     analyzeVocabulary,
     clearTeacherTranscriptState,
     emitLatencyTelemetry,
     sanitizeSpeechText,
+    serializeError,
   ])
+
+  const enqueueTeacherTranscriptFlush = useCallback(() => {
+    const flushTask = teacherTranscriptQueueRef.current
+      .then(() => flushTeacherTranscriptNow())
+      .catch((err) => {
+        console.error('Failed to flush teacher transcript', err)
+      })
+    teacherTranscriptQueueRef.current = flushTask
+    return flushTask
+  }, [flushTeacherTranscriptNow])
 
   const closeOpenTeacherTranscript = useCallback(() => {
     clearDualTeacherFlushSchedule()
-    const closeTask = teacherTranscriptQueueRef.current
-      .then(() => flushTeacherTranscriptNow())
-      .catch((err) => {
-        console.error('Failed to close teacher transcript', err)
-      })
-    teacherTranscriptQueueRef.current = closeTask
-    return closeTask
-  }, [clearDualTeacherFlushSchedule, flushTeacherTranscriptNow])
+    return enqueueTeacherTranscriptFlush()
+  }, [clearDualTeacherFlushSchedule, enqueueTeacherTranscriptFlush])
 
   const closeOpenUserTranscript = useCallback(() => {
     clearDualLearnerFlushSchedule()
@@ -874,9 +891,8 @@ export const useSpeakingSession = (
   )
 
   const flushTeacherTranscript = useCallback(async () => {
-    await teacherTranscriptQueueRef.current
-    await flushTeacherTranscriptNow()
-  }, [flushTeacherTranscriptNow])
+    await enqueueTeacherTranscriptFlush()
+  }, [enqueueTeacherTranscriptFlush])
 
   const cancelPendingCoachReply = useCallback(() => {
     if (isDualStreamMode) {

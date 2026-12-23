@@ -9,6 +9,9 @@ const sttPipelineArgs = vi.hoisted(() => [] as Array<Record<string, unknown>>)
 const transcriptUpserts = vi.hoisted(() => [] as Array<Record<string, unknown>>)
 const actionCalls = vi.hoisted(() => [] as Array<Record<string, unknown>>)
 const eventSequence = vi.hoisted(() => ({ value: 0 }))
+const coachResponseGapMs = vi.hoisted(() => ({ value: 5000 }))
+const deferVocabularyAnalyses = vi.hoisted(() => ({ value: false }))
+const deferredVocabularyResolvers = vi.hoisted(() => [] as Array<() => void>)
 
 const flushMicrotasks = async () => {
   for (let i = 0; i < 12; i += 1) {
@@ -20,6 +23,11 @@ vi.mock('convex/react', () => ({
   useAction: () =>
     vi.fn((args: Record<string, unknown>) => {
       actionCalls.push(args)
+      if (deferVocabularyAnalyses.value && 'excludeText' in args) {
+        return new Promise((resolve) => {
+          deferredVocabularyResolvers.push(() => resolve({}))
+        })
+      }
       return Promise.resolve({})
     }),
   useMutation: () =>
@@ -67,7 +75,7 @@ vi.mock('@/lib/speaking-session-coach-playback', () => ({
 
 vi.mock('@/lib/speaking-session-config', () => ({
   getCoachInterruptionHoldMs: () => 0,
-  getCoachResponseGapMs: () => 5000,
+  getCoachResponseGapMs: () => coachResponseGapMs.value,
 }))
 
 vi.mock('@/lib/speaking-session-corrections', () => ({
@@ -182,6 +190,9 @@ describe('dual-stream speaker-change transcript ordering', () => {
     transcriptUpserts.length = 0
     actionCalls.length = 0
     eventSequence.value = 0
+    coachResponseGapMs.value = 5000
+    deferVocabularyAnalyses.value = false
+    deferredVocabularyResolvers.length = 0
   })
 
   it('closes the other speaker card so T, L, T yields three time-ordered cards', async () => {
@@ -224,9 +235,6 @@ describe('dual-stream speaker-change transcript ordering', () => {
     for (const upsert of transcriptUpserts) {
       expect(upsert.eventId).toBeUndefined()
     }
-    expect(
-      new Set(transcriptUpserts.map((upsert) => upsert.eventId)).size,
-    ).toBe(1)
 
     const teacherAnalyses = actionCalls.filter((call) => 'excludeText' in call)
     expect(teacherAnalyses).toHaveLength(1)
@@ -311,6 +319,84 @@ describe('dual-stream speaker-change transcript ordering', () => {
     expect(teacherAnalyses[0]).toEqual(
       expect.objectContaining({
         text: 'Primera parte. Segunda parte.',
+        transcriptEventId: 'event_1',
+      }),
+    )
+
+    await act(async () => {
+      await unmount()
+    })
+  })
+
+  it('analyzes the teacher card once and does not block the learner card when the idle flush and speaker change overlap', async () => {
+    coachResponseGapMs.value = 25
+    deferVocabularyAnalyses.value = true
+
+    const { learnerPipeline, teacherPipeline, unmount } =
+      await renderDualStreamSession()
+
+    act(() => {
+      teacherPipeline.onTranscript({
+        sessionId: 'session_test' as Id<'speakingSessions'>,
+        text: 'Una pregunta.',
+      })
+      teacherPipeline.onTranscriptComplete()
+    })
+
+    // Let the idle-gap timer fire so the flush starts its vocabulary action
+    // and leaves it pending.
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 60))
+    })
+
+    const analysesBeforeLearner = actionCalls.filter(
+      (call) => 'excludeText' in call,
+    )
+    expect(analysesBeforeLearner).toHaveLength(1)
+    expect(deferredVocabularyResolvers).toHaveLength(1)
+    expect(transcriptUpserts).toHaveLength(1)
+
+    // The learner final arrives while the teacher analysis is still pending
+    // and must not wait on it.
+    act(() => {
+      learnerPipeline.onTranscript({
+        sessionId: 'session_test' as Id<'speakingSessions'>,
+        text: 'Muy bien.',
+      })
+    })
+
+    await act(async () => {
+      await flushMicrotasks()
+    })
+
+    const learnerUpserts = transcriptUpserts.filter(
+      (upsert) => upsert.speaker === 'user',
+    )
+    expect(learnerUpserts).toHaveLength(1)
+    expect(learnerUpserts[0]).toEqual(
+      expect.objectContaining({
+        text: 'Muy bien.',
+        eventId: undefined,
+      }),
+    )
+
+    // Resolving the pending analysis must not produce a second analysis of
+    // the same teacher card.
+    await act(async () => {
+      for (const resolve of deferredVocabularyResolvers) {
+        resolve()
+      }
+      await flushMicrotasks()
+    })
+
+    const analysesAfterResolve = actionCalls.filter(
+      (call) => 'excludeText' in call,
+    )
+    expect(analysesAfterResolve).toHaveLength(1)
+    expect(analysesAfterResolve[0]).toEqual(
+      expect.objectContaining({
+        sessionId: 'session_test',
+        text: 'Una pregunta.',
         transcriptEventId: 'event_1',
       }),
     )

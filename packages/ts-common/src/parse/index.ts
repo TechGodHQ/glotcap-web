@@ -4,9 +4,7 @@
  * Common parsing functions for various data formats.
  */
 
-import he from 'he'
-
-const { decode } = he
+import { decode } from 'he'
 
 /**
  * Decode HTML entities into their literal characters.

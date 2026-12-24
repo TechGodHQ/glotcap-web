@@ -209,6 +209,7 @@ export const useSpeakingSession = (
   const dualTeacherFlushTimerRef = useRef<ReturnType<typeof setTimeout> | null>(
     null,
   )
+  const lastUserInsightEventIdRef = useRef<Id<'speakingEvents'> | null>(null)
   const isStopRequested = useCallback(() => stopInProgressRef.current, [])
   const coachErrorRef = useRef<(err: unknown) => void>(() => {})
   const coachReplyInFlightRef = useRef<string | null>(null)
@@ -601,6 +602,16 @@ export const useSpeakingSession = (
         return
       }
 
+      // A card that has already been dispatched keeps its text until the next
+      // turn resets it, so guard against analysing the same event twice (for
+      // example the turn-ready flush followed by the stop flush).
+      if (lastUserInsightEventIdRef.current === transcriptEventId) {
+        if (resetAfterFlush) {
+          clearUserTranscriptState()
+        }
+        return
+      }
+
       emitLatencyTelemetry('transcript_flush_started', {
         role: 'learner',
         textChars: combined.length,
@@ -617,6 +628,7 @@ export const useSpeakingSession = (
         emitLatencyTelemetry,
         serializeError,
       })
+      lastUserInsightEventIdRef.current = transcriptEventId
       if (resetAfterFlush) {
         clearUserTranscriptState()
       }
@@ -893,6 +905,19 @@ export const useSpeakingSession = (
   const flushTeacherTranscript = useCallback(async () => {
     await enqueueTeacherTranscriptFlush()
   }, [enqueueTeacherTranscriptFlush])
+
+  const flushPendingTurnInsights = useCallback(async () => {
+    // Runs from the session stop path while stopInProgressRef is still clear
+    // and the session id is still bound: a turn that was open when the session
+    // ended by stop, error or usage cutoff is analysed here instead of being
+    // discarded by the media teardown. Both flushes snapshot and clear their
+    // card synchronously, so an analysis that already ran is never repeated.
+    await flushUserTranscript({ resetAfterFlush: true })
+    if (!isDualStreamMode) {
+      return
+    }
+    await flushTeacherTranscript()
+  }, [flushTeacherTranscript, flushUserTranscript, isDualStreamMode])
 
   const cancelPendingCoachReply = useCallback(() => {
     if (isDualStreamMode) {
@@ -1599,6 +1624,7 @@ export const useSpeakingSession = (
     startSession: startSessionWithTurnId,
     endSession,
     stopMedia,
+    onBeforeStop: flushPendingTurnInsights,
     onSessionStart: handleSessionStart,
     onFailure: failSession,
     sessionIdRef,

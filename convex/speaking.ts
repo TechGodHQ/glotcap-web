@@ -26,6 +26,11 @@ import type { SessionTerminationReason } from './speakingDomain'
 
 const HISTORY_RETENTION_MS = 90 * 24 * 60 * 60 * 1000
 const MAX_CHUNK_MS = 15000
+// Insights are persisted with their transcript's createdAt plus a small index,
+// so a correction or vocabulary row for a card inside the transcript window can
+// sit just past the window itself. Attachments read up to this many events so
+// those rows are still returned for the cards that are shown.
+const TRANSCRIPT_INSIGHT_SCAN_LIMIT = 2000
 
 export const getDemoLimit = query({
   args: {},
@@ -867,6 +872,20 @@ export const getSessionTranscript = query({
       .order('asc')
       .take(limit)
 
+    // A full window can hide insight rows that belong to a card inside it, so
+    // read a wider event range for attachments when the session continues past
+    // the window. A short session is fully represented by `events` already.
+    const attachmentEvents =
+      events.length < limit
+        ? events
+        : await ctx.db
+            .query('speakingEvents')
+            .withIndex('by_session_createdAt', (q) =>
+              q.eq('sessionId', args.sessionId),
+            )
+            .order('asc')
+            .take(TRANSCRIPT_INSIGHT_SCAN_LIMIT)
+
     const entries: Array<{
       createdAt: number
       transcript: {
@@ -913,7 +932,7 @@ export const getSessionTranscript = query({
       transcriptIndex.set(event._id, entry)
     }
 
-    for (const event of events) {
+    for (const event of attachmentEvents) {
       if (event.type !== 'correction') {
         continue
       }
@@ -933,7 +952,7 @@ export const getSessionTranscript = query({
       })
     }
 
-    for (const event of events) {
+    for (const event of attachmentEvents) {
       if (event.type !== 'vocabulary') {
         continue
       }

@@ -1,4 +1,4 @@
-import { useCallback } from 'react'
+import { useCallback, useRef } from 'react'
 import type { MutableRefObject } from 'react'
 import type { Id } from '../../convex/_generated/dataModel'
 import type {
@@ -47,6 +47,7 @@ type SessionLifecycleParams = {
   startSession: StartSession
   endSession: EndSession
   stopMedia: () => void
+  onBeforeStop?: () => Promise<void>
   onSessionStart: (args: {
     stream: MediaStream
     session: StartSessionResult
@@ -105,19 +106,22 @@ export const useSessionLifecycle = ({
   startSession,
   endSession,
   stopMedia,
+  onBeforeStop,
   onSessionStart,
   onFailure,
   sessionIdRef,
   stopInProgressRef,
   setStream,
 }: SessionLifecycleParams) => {
+  const stoppingRef = useRef(false)
+
   const stop = useCallback(
     async (reason: StopReason = 'manual') => {
-      if (stopInProgressRef.current) {
+      if (stopInProgressRef.current || stoppingRef.current) {
         return
       }
 
-      stopInProgressRef.current = true
+      stoppingRef.current = true
       setStatus(
         reason === 'limit'
           ? 'limit_reached'
@@ -126,38 +130,62 @@ export const useSessionLifecycle = ({
             : 'ending',
       )
 
-      stopMedia()
-
-      const activeSessionId = sessionIdRef.current
-      if (activeSessionId) {
-        try {
-          const terminationReason: SessionTerminationReason =
-            reason === 'limit'
-              ? 'limit_reached'
-              : reason === 'error'
-                ? 'error'
-                : 'manual'
-          await endSession({
-            sessionId: activeSessionId,
-            terminationReason,
-          })
-        } catch (err) {
-          console.error('Failed to end session', err)
+      try {
+        // Analyse a turn that is still open before the media teardown drops
+        // it. The stop flag stays clear here so the pending transcript upsert
+        // and the insight dispatch are not discarded as they would be once
+        // stopInProgressRef is set.
+        if (onBeforeStop) {
+          try {
+            await onBeforeStop()
+          } catch (err) {
+            console.error('Failed to flush the pending turn', err)
+          }
         }
+
+        stopInProgressRef.current = true
+        stopMedia()
+
+        const activeSessionId = sessionIdRef.current
+        if (activeSessionId) {
+          try {
+            const terminationReason: SessionTerminationReason =
+              reason === 'limit'
+                ? 'limit_reached'
+                : reason === 'error'
+                  ? 'error'
+                  : 'manual'
+            await endSession({
+              sessionId: activeSessionId,
+              terminationReason,
+            })
+          } catch (err) {
+            console.error('Failed to end session', err)
+          }
+        }
+
+        sessionIdRef.current = null
+
+        setStatus(
+          reason === 'limit'
+            ? 'limit_reached'
+            : reason === 'error'
+              ? 'error'
+              : 'idle',
+        )
+      } finally {
+        stopInProgressRef.current = false
+        stoppingRef.current = false
       }
-
-      sessionIdRef.current = null
-
-      setStatus(
-        reason === 'limit'
-          ? 'limit_reached'
-          : reason === 'error'
-            ? 'error'
-            : 'idle',
-      )
-      stopInProgressRef.current = false
     },
-    [endSession, setStatus, sessionIdRef, stopInProgressRef, stopMedia],
+    [
+      endSession,
+      onBeforeStop,
+      setStatus,
+      sessionIdRef,
+      stopInProgressRef,
+      stopMedia,
+    ],
   )
 
   const start = useCallback(async () => {

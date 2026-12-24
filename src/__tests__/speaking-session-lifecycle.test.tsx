@@ -69,4 +69,57 @@ describe('useSessionLifecycle', () => {
     expect(params.stopMedia).not.toHaveBeenCalled()
     expect(params.setStatus).not.toHaveBeenCalled()
   })
+
+  it('flushes the pending turn before the media teardown and the end call', async () => {
+    const params = baseParams()
+    const order: Array<string> = []
+    const onBeforeStop = vi.fn(() => {
+      order.push('flush')
+      return Promise.resolve()
+    })
+    params.stopMedia.mockImplementation(() => {
+      order.push('stopMedia')
+    })
+    params.endSession.mockImplementation(() => {
+      order.push('endSession')
+      return Promise.resolve({ status: 'ended' })
+    })
+
+    const { result } = renderHook(() =>
+      useSessionLifecycle({ ...params, onBeforeStop }),
+    )
+
+    await act(async () => {
+      await result.current.stop('manual')
+    })
+
+    expect(onBeforeStop).toHaveBeenCalledTimes(1)
+    expect(order).toEqual(['flush', 'stopMedia', 'endSession'])
+    expect(params.stopInProgressRef.current).toBe(false)
+  })
+
+  it('still stops the session when the pending-turn flush rejects', async () => {
+    const params = baseParams()
+    const onBeforeStop = vi.fn(() =>
+      Promise.reject(new Error('Pending turn flush failed')),
+    )
+    const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {})
+
+    const { result } = renderHook(() =>
+      useSessionLifecycle({ ...params, onBeforeStop }),
+    )
+
+    await act(async () => {
+      await result.current.stop('error')
+    })
+
+    expect(params.stopMedia).toHaveBeenCalled()
+    expect(params.endSession).toHaveBeenCalledWith({
+      sessionId: 'session-1',
+      terminationReason: 'error',
+    })
+    expect(consoleError).toHaveBeenCalled()
+
+    consoleError.mockRestore()
+  })
 })

@@ -28,6 +28,7 @@ export default defineSchema({
     activeTurnId: v.optional(v.string()),
     sourceLanguage: v.optional(v.string()),
     targetLanguage: v.string(),
+    coachContext: v.optional(v.string()),
     createdAt: v.number(),
     updatedAt: v.number(),
     endedAt: v.optional(v.number()),

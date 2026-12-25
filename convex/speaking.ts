@@ -26,6 +26,31 @@ import type { SessionTerminationReason } from './speakingDomain'
 
 const HISTORY_RETENTION_MS = 90 * 24 * 60 * 60 * 1000
 const MAX_CHUNK_MS = 15000
+const MAX_COACH_CONTEXT_LENGTH = 2000
+
+const normalizeCoachContext = (value?: string) => {
+  if (value === undefined) {
+    return undefined
+  }
+
+  const trimmed = value.trim()
+
+  if (!trimmed) {
+    throw new ConvexError({
+      code: 'INVALID_INPUT',
+      message: 'coachContext must not be blank.',
+    })
+  }
+
+  if (trimmed.length > MAX_COACH_CONTEXT_LENGTH) {
+    throw new ConvexError({
+      code: 'INVALID_INPUT',
+      message: 'coachContext must be at most 2000 characters.',
+    })
+  }
+
+  return trimmed
+}
 // Insights are persisted with their transcript's createdAt plus a small index,
 // so a correction or vocabulary row for a card inside the transcript window can
 // sit just past the window itself. Attachments read up to this many events so
@@ -95,6 +120,7 @@ export const startSession = mutation({
     demoId: v.optional(v.string()),
     targetLanguage: v.string(),
     sourceLanguage: v.optional(v.string()),
+    coachContext: v.optional(v.string()),
     limitMs: v.optional(v.number()),
     turnId: v.optional(v.string()),
   },
@@ -115,6 +141,8 @@ export const startSession = mutation({
         message: 'demoId is required for demo sessions.',
       })
     }
+
+    const coachContext = normalizeCoachContext(args.coachContext)
 
     const now = Date.now()
     const demoLimitMs = resolveDemoSessionLimitMs(args.limitMs)
@@ -200,6 +228,7 @@ export const startSession = mutation({
       activeTurnId: args.turnId,
       targetLanguage: args.targetLanguage,
       sourceLanguage: args.sourceLanguage,
+      coachContext,
       createdAt: now,
       updatedAt: now,
       usageMs: 0,

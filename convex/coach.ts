@@ -51,6 +51,7 @@ export const streamCoachReply = httpAction(async (ctx, request) => {
         streamId: currentStreamId,
         targetLanguage: session.targetLanguage,
         sourceLanguage: session.sourceLanguage ?? undefined,
+        coachContext: session.coachContext,
         userId: session.userId,
         append,
       })

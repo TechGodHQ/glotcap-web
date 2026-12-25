@@ -20,6 +20,7 @@ type CoachStreamParams = {
   streamId: string
   targetLanguage: string
   sourceLanguage?: string
+  coachContext?: string
   userId?: Id<'users'>
   append: (chunk: string) => Promise<void>
   model?: string
@@ -53,6 +54,7 @@ export const runCoachStream = async (
     streamId,
     targetLanguage,
     sourceLanguage,
+    coachContext,
     userId,
     append,
     model,
@@ -71,6 +73,7 @@ export const runCoachStream = async (
   const systemPrompt = buildCoachSystemPrompt({
     targetLanguage,
     sourceLanguage,
+    coachContext,
   })
 
   const messages: Array<ChatMessage> = [

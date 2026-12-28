@@ -61,11 +61,9 @@ bun run dev
 
 ## Continuous Integration
 
-GitHub Actions runs `bun run quality:ci`, the production web build, and a Docker build/health smoke test on pull requests and pushes to `main`. CI uses Bun 1.2.7, Node 22, the committed lockfile, and the bundled workspaces. Dependency installation skips lifecycle scripts so CI does not install developer Git hooks.
+GitHub Actions runs `bun run quality:ci`, the production web build, and a Docker build/health smoke test on pull requests and pushes to `main`. The separate `go-cli` job runs `go vet`, `go build`, and `go test` for `cli/` using the Go version pinned in `cli/go.mod`. CI uses Bun 1.2.7, Node 22, the committed lockfile, and the bundled workspaces. Dependency installation skips lifecycle scripts so CI does not install developer Git hooks. The only build-time value is the public `VITE_CONVEX_URL`; the smoke test checks the web container's HTTP health, not authenticated backend/provider integration.
 
-Only the public `VITE_CONVEX_URL` is supplied. CI does not deploy the web app or Convex backend, and does not need provider credentials or deployment secrets. The smoke test checks the web container's HTTP health, not authenticated backend/provider integration.
-
-The separate `go-cli` job runs `go vet`, `go build`, and `go test` for `cli/` using the Go version pinned in `cli/go.mod`.
+On a push to `main` only, after `quality-build` and `go-cli` succeed, a third job deploys the Convex functions with `bunx convex deploy`. It runs inside the branch-restricted `production` GitHub Environment, with `CONVEX_DEPLOY_KEY` referenced only in the deploy step's environment; pull-request events never run it. The job was added by PR #38 (merged at `a2e360c`) and has completed successfully on the pushes to `main` since, including the merge commit `7c84470`. The web image is separate: an external poller deploys it only after every check-run on the exact `main` commit succeeds, as the "Production topology" section describes.
 
 ## Deploying (Docker / Coolify)
 
